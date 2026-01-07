@@ -1,0 +1,99 @@
+# The Fibonacci sequence in Draco assembly
+# Written by Wren Durbano
+
+# initalize
+SET 1
+MOV X A
+
+loop:
+	# save state
+	SET 0x01
+	WRT A B
+	LOW 0x2
+	WRT A X
+	
+	SET print
+	JP A
+	
+	# reload state
+	SET 0x01
+	READ B A
+	LOW 0x2
+	READ X A
+	
+	# step fib
+	ADD B X
+	MOV Y B
+	MOV B X
+	MOV X Y
+	
+	SET -99
+	MOV Y A
+	ADD Y B
+	SET end
+	JPGZ A Y
+	
+	SET loop
+	JP A
+
+# prints B as a decimal number
+# printing numbers greater than 99 is UB
+# uses mem[0x00] to save return address
+print:
+	# save return to mem[0x00]
+	MOV Y A
+	SET 0x00
+	WRT A Y
+	
+	# set tens counter to zero
+	MOV X A
+	
+	tensLoop:
+	SET -10
+	ADD A B
+	NEG Y A
+	SET escapeTensLoop
+	JPGZ A Y # jump if B <= 9
+	
+	SET -10
+	ADD B A
+	SET 1
+	ADD X A
+	
+	SET tensLoop
+	JP A
+	escapeTensLoop:
+	
+	# B has ones and X has tens
+	
+	SET printTens
+	JPGZ A X
+	SET dontPrintTens
+	JP A
+	
+	printTens: 
+	# print tens place
+	SET 0x30 # ASCII 0
+	ADD X A
+	OUT X
+	
+	dontPrintTens:
+	
+	# print ones place
+	SET 0x30 # ASCII 0
+	ADD B A
+	OUT B
+	
+	# print space
+	HIGH 0x2 # 0x20 ASCII space
+	OUT A
+	
+	# return from print
+	SET 0x00
+	READ B A
+	JP B
+
+# loops forever
+end:
+	SET end
+	JP A
